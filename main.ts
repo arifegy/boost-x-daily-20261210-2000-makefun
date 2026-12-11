@@ -97,6 +97,22 @@ function validate(urls: string[]): PostRef[] {
 
 const refs = validate(loadPosts());
 
+// Every posted quote carries the play code, and POST_TEXTS.md records the
+// exact text of each quote. Cross-check the two: the code must appear in
+// the recorded texts at least once per listed post, so a quote whose text
+// was recorded without its code (or a post listed with no recorded text
+// at all) fails here instead of slipping into the submitted entry.
+if (refs.length >= 1) {
+  const texts = readFileSync(join(botDir, "POST_TEXTS.md"), "utf8");
+  const occurrences = texts.split(PLAY_CODE).length - 1;
+  if (occurrences < refs.length) {
+    throw new Error(
+      `POST_TEXTS.md: play code "${PLAY_CODE}" found ${occurrences} time(s), ` +
+        `but ${refs.length} post(s) are listed in POSTS.json`,
+    );
+  }
+}
+
 mkdirSync(outputDir, { recursive: true });
 copyFileSync(join(botDir, "POSTS.json"), join(outputDir, "POSTS.json"));
 
